@@ -1,0 +1,8 @@
+# Copy to ~/.config/vibevpn/config.toml and adjust.
+
+listen = "127.0.0.1:1080"
+
+# Optional: override API seed hosts (normally leave empty)
+# api_hosts = [
+#   "http://example.invalid:8080/LJPushService",
+# ]
