@@ -14,6 +14,41 @@ pip install vibevpn-*.whl
 # pip install -e .
 ```
 
+If pip prints that `vibevpn` was installed into a directory that is **not on PATH**, the shell cannot find the command. Installation still succeeded.
+
+Check the install directory:
+
+```bash
+python -c "import sysconfig; print(sysconfig.get_path('scripts'))"
+```
+
+Until PATH is updated, run the CLI with Python:
+
+```bash
+python -m vibevpn connect
+```
+
+To use `vibevpn` directly:
+
+- **Windows (PowerShell, current user):**
+
+```powershell
+$scripts = python -c "import sysconfig; print(sysconfig.get_path('scripts'))"
+[Environment]::SetEnvironmentVariable(
+  'PATH',
+  [Environment]::GetEnvironmentVariable('PATH', 'User').TrimEnd(';') + ';' + $scripts,
+  'User'
+)
+```
+
+Close the terminal and open a new one, then run `vibevpn connect`.
+
+- **Linux / macOS:** add the scripts directory to PATH, then open a new shell. A common location is `~/.local/bin`:
+
+```bash
+export PATH="$HOME/.local/bin:$PATH"
+```
+
 ## Use
 
 First run needs **no login**. The client silently registers this device as a guest, then you can connect:
