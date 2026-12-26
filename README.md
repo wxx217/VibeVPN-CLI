@@ -11,37 +11,47 @@ Website: [https://www.vibevpn.me/](https://www.vibevpn.me/)
 ```bash
 pip install vibevpn-*.whl
 # or from source:
+# python -m pip install -e .
 # pip install -e .
 ```
 
-If pip prints that `vibevpn` was installed into a directory that is **not on PATH**, the shell cannot find the command. Installation still succeeded.
+On Windows, `pip.exe` is often not on PATH. Use `python -m pip` instead of `pip`.
 
-Check the install directory:
+## Use
 
-```bash
-python -c "import sysconfig; print(sysconfig.get_path('scripts'))"
-```
+First run needs **no login**. The client silently registers this device as a guest, then you can connect.
 
-Until PATH is updated, run the CLI with Python:
+### Without PATH
+
+If `vibevpn` is not on PATH, run the CLI through Python. The same form works for the other subcommands (`account`, `nodes`, …):
 
 ```bash
 python -m vibevpn connect
 ```
 
-To use `vibevpn` directly:
+### Set PATH
+
+Add the install scripts directory to PATH so the shell can find `vibevpn`.
+
+Check that directory:
+
+```bash
+python -c "import sysconfig; print(sysconfig.get_path('scripts'))"
+```
 
 - **Windows (PowerShell, current user):**
 
 ```powershell
 $scripts = python -c "import sysconfig; print(sysconfig.get_path('scripts'))"
-[Environment]::SetEnvironmentVariable(
-  'PATH',
-  [Environment]::GetEnvironmentVariable('PATH', 'User').TrimEnd(';') + ';' + $scripts,
-  'User'
-)
+$userPath = [Environment]::GetEnvironmentVariable('PATH', 'User')
+if ([string]::IsNullOrEmpty($userPath)) { $userPath = '' }
+$parts = $userPath.TrimEnd(';') -split ';' | Where-Object { $_ }
+if ($parts -notcontains $scripts) {
+  $newPath = (($parts + $scripts) -join ';')
+  [Environment]::SetEnvironmentVariable('PATH', $newPath, 'User')
+}
+$env:PATH = "$env:PATH;$scripts"
 ```
-
-Close the terminal and open a new one, then run `vibevpn connect`.
 
 - **Linux / macOS:** add the scripts directory to PATH, then open a new shell. A common location is `~/.local/bin`:
 
@@ -49,14 +59,34 @@ Close the terminal and open a new one, then run `vibevpn connect`.
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-## Use
+### With PATH
 
-First run needs **no login**. The client silently registers this device as a guest, then you can connect:
+After PATH includes the scripts directory, run:
 
 ```bash
 vibevpn connect
+```
+
+### Set proxy
+
+After the client is listening on `127.0.0.1:1080`, set the proxy in the shell:
+
+**Windows (PowerShell):**
+
+```powershell
+$env:HTTP_PROXY="socks5://127.0.0.1:1080"
+$env:HTTPS_PROXY="socks5://127.0.0.1:1080"
+$env:ALL_PROXY="socks5://127.0.0.1:1080"
+curl https://www.google.com
+```
+
+**Linux / macOS:**
+
+```bash
+export HTTP_PROXY=socks5://127.0.0.1:1080
+export HTTPS_PROXY=socks5://127.0.0.1:1080
 export ALL_PROXY=socks5://127.0.0.1:1080
-curl -I --socks5-hostname 127.0.0.1:1080 https://www.google.com/
+curl https://www.google.com
 ```
 
 Optional account commands:
