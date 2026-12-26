@@ -8,10 +8,37 @@ Website: [https://www.vibevpn.me/](https://www.vibevpn.me/)
 
 ## Install
 
+The built packages are in `dist/`. Install the wheel directly, or rebuild it first.
+
+Install the existing wheel. Use the real filename, or let the shell expand the wildcard:
+
+**Windows (PowerShell)** does not expand `*`, so install the file directly:
+
+```powershell
+python -m pip install dist\vibevpn-0.2.2-py3-none-any.whl
+# or:
+python -m pip install (Get-ChildItem dist\vibevpn-*.whl).FullName
+```
+
+**Linux / macOS:**
+
 ```bash
-pip install vibevpn-*.whl
-# or from source:
-# python -m pip install -e .
+python3 -m pip install dist/vibevpn-*.whl
+```
+
+Rebuild when needed:
+
+```bash
+python -m pip install -U build
+python -m build
+```
+
+On Windows you can also run `.\scripts\build_release.ps1`. On Linux / macOS, `./scripts/build_release.sh`. Both write `vibevpn-<version>-py3-none-any.whl` and the source archive into `dist/`. The version comes from `vibevpn/version.py`.
+
+From source, without building a wheel:
+
+```bash
+python -m pip install -e .
 # pip install -e .
 ```
 

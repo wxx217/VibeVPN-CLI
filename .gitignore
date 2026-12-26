@@ -4,7 +4,9 @@ __pycache__/
 *$py.class
 *.egg-info/
 .eggs/
-dist/
+dist/*
+!dist/*.whl
+!dist/*.tar.gz
 build/
 vibevpn.egg-info/
 .venv/
