@@ -94,27 +94,39 @@ After PATH includes the scripts directory, run:
 vibevpn connect
 ```
 
-### Set proxy
+### Test the proxy
 
-After the client is listening on `127.0.0.1:1080`, set the proxy in the shell:
+After the client is listening on `127.0.0.1:1080`, send the test request through that SOCKS5 port. Use `socks5h` / `--socks5-hostname` so DNS also goes through the proxy.
 
 **Windows (PowerShell):**
 
+PowerShell maps `curl` to `Invoke-WebRequest`. That cmdlet does not use a `socks5://` proxy from `$env:HTTP_PROXY` / `$env:HTTPS_PROXY` / `$env:ALL_PROXY`, so the request goes out directly. Call `curl.exe` and pass the proxy explicitly:
+
 ```powershell
-$env:HTTP_PROXY="socks5://127.0.0.1:1080"
-$env:HTTPS_PROXY="socks5://127.0.0.1:1080"
-$env:ALL_PROXY="socks5://127.0.0.1:1080"
-curl https://www.google.com
+curl.exe -I --socks5-hostname 127.0.0.1:1080 https://www.google.com
+```
+
+`curl.exe` can also read `ALL_PROXY` if you set it to `socks5h://`:
+
+```powershell
+$env:ALL_PROXY="socks5h://127.0.0.1:1080"
+curl.exe -I https://www.google.com
 ```
 
 **Linux / macOS:**
 
 ```bash
-export HTTP_PROXY=socks5://127.0.0.1:1080
-export HTTPS_PROXY=socks5://127.0.0.1:1080
-export ALL_PROXY=socks5://127.0.0.1:1080
-curl https://www.google.com
+curl -I --socks5-hostname 127.0.0.1:1080 https://www.google.com
 ```
+
+Or:
+
+```bash
+export ALL_PROXY=socks5h://127.0.0.1:1080
+curl -I https://www.google.com
+```
+
+A successful test returns HTTP headers from the target site. Opening a domestic site such as Baidu without the proxy only shows that direct access works.
 
 Optional account commands:
 
@@ -130,7 +142,7 @@ vibevpn nodes                            # list LinFree nodes
 
 - Ready to use out of the box: default API and node list are built in
 - Default node group: `LinFree`
-- Default listen: `127.0.0.1:1080`
+- Default listen: `127.0.0.1:1080` (SOCKS5). Point clients at this port; on Windows PowerShell use `curl.exe --socks5-hostname 127.0.0.1:1080`
 - Auto-reconnect on by default
 - Data: `~/.config/vibevpn/` (`auth.json`, `device.json`, …)
 - API: uses plaintext `*_LN` endpoints (e.g. `LoginUser_LN`)
