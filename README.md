@@ -128,6 +128,52 @@ curl -I https://www.google.com
 
 A successful test returns HTTP headers from the target site. Opening a domestic site such as Baidu without the proxy only shows that direct access works.
 
+### Use git through the proxy
+
+Git does not use `127.0.0.1:1080` unless you tell it to. This client is SOCKS5, so use `socks5h://127.0.0.1:1080`. Do not use `http://127.0.0.1:1080`.
+
+One command, without changing git config:
+
+```bash
+git -c http.proxy=socks5h://127.0.0.1:1080 push origin main
+```
+
+Current PowerShell session only:
+
+```powershell
+$env:ALL_PROXY="socks5h://127.0.0.1:1080"
+git push origin main
+```
+
+Current Linux / macOS shell only:
+
+```bash
+export ALL_PROXY=socks5h://127.0.0.1:1080
+git push origin main
+```
+
+`socks5h` sends DNS through the proxy. The same `http.proxy` setting also works for other HTTPS git commands, such as `git fetch` and `git pull`.
+
+Clear the session variable when you are done:
+
+```powershell
+Remove-Item Env:ALL_PROXY
+```
+
+```bash
+unset ALL_PROXY
+```
+
+Confirm the proxy can reach GitHub before pushing:
+
+```powershell
+curl.exe -I --socks5-hostname 127.0.0.1:1080 https://github.com
+```
+
+```bash
+curl -I --socks5-hostname 127.0.0.1:1080 https://github.com
+```
+
 Optional account commands:
 
 ```bash
@@ -142,7 +188,7 @@ vibevpn nodes                            # list LinFree nodes
 
 - Ready to use out of the box: default API and node list are built in
 - Default node group: `LinFree`
-- Default listen: `127.0.0.1:1080` (SOCKS5). Point clients at this port; on Windows PowerShell use `curl.exe --socks5-hostname 127.0.0.1:1080`
+- Default listen: `127.0.0.1:1080` (SOCKS5). Point clients at this port; on Windows PowerShell use `curl.exe --socks5-hostname 127.0.0.1:1080`. For git HTTPS remotes, use `git -c http.proxy=socks5h://127.0.0.1:1080 ...`
 - Auto-reconnect on by default
 - Data: `~/.config/vibevpn/` (`auth.json`, `device.json`, …)
 - API: uses plaintext `*_LN` endpoints (e.g. `LoginUser_LN`)
