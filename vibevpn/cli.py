@@ -33,6 +33,21 @@ from .device import config_dir, get_device_profile
 from .session import connect_blocking
 
 
+_BANNER = r"""
+__     ___ _          __     ______  _   _      ____ _     ___
+\ \   / (_) |__   ___\ \   / /  _ \| \ | |    / ___| |   |_ _|
+ \ \ / /| | '_ \ / _ \\ \ / /| |_) |  \| |   | |   | |    | |
+  \ V / | | |_) |  __/ \ V / |  __/| |\  |   | |___| |___ | |
+   \_/  |_|_.__/ \___|  \_/  |_|   |_| \_|    \____|_____|___|
+""".strip("\n")
+
+
+def print_banner() -> None:
+    print(_BANNER)
+    print(f"VibeVPN CLI {__version__}")
+    print()
+
+
 def _setup_logging(verbose: bool) -> None:
     level = logging.DEBUG if verbose else logging.INFO
     logging.basicConfig(
@@ -40,6 +55,9 @@ def _setup_logging(verbose: bool) -> None:
         format="%(asctime)s [%(levelname)s] %(message)s",
         datefmt="%H:%M:%S",
     )
+    if not verbose:
+        logging.getLogger("httpx").setLevel(logging.WARNING)
+        logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
 def _ensure_ready() -> None:
@@ -90,33 +108,37 @@ def cmd_register(args: argparse.Namespace) -> int:
     return 0
 
 
-def cmd_account(_args: argparse.Namespace) -> int:
-    """Show current account, type, and remaining traffic."""
-    try:
-        auth = ensure_device_registered()
-    except ApiError as exc:
-        print(f"account failed: {exc}", file=sys.stderr)
-        return 1
+def collect_account_summary(
+    auth,
+    *,
+    include_device: bool = False,
+    query_remote: bool = True,
+) -> list[str]:
+    """Query login state, Premium/Free type, and remaining traffic as one block."""
+    lines: list[str] = []
+    if include_device:
+        device = get_device_profile()
+        lines.append(f"device id : {device.device_id}")
 
-    device = get_device_profile()
-    print(f"device id : {device.device_id}")
-
-    if not auth.is_user_logged_in():
-        print("account   : not logged in (guest device)")
+    if not auth or not auth.is_user_logged_in():
+        lines.append("account   : not logged in (guest device)")
     else:
-        print(f"account   : {auth.username}")
+        lines.append(f"account   : {auth.username}")
+
+    if not query_remote:
+        return lines
 
     try:
         profile = get_profile()
-        print(f"type      : {profile.account_label}")
-        if profile.name and auth.is_user_logged_in():
-            print(f"name      : {profile.name}")
+        lines.append(f"type      : {profile.account_label}")
+        if profile.name and auth and auth.is_user_logged_in():
+            lines.append(f"name      : {profile.name}")
     except ApiError as exc:
-        print(f"type      : (unavailable: {exc})")
+        lines.append(f"type      : (unavailable: {exc})")
 
     try:
         traffic = get_my_traffic_usage()
-        print(
+        lines.append(
             f"traffic   : {format_bytes(traffic.remain_bytes)} left "
             f"(used {format_bytes(traffic.used_bytes)} / "
             f"{format_bytes(traffic.total_bytes)}"
@@ -124,8 +146,33 @@ def cmd_account(_args: argparse.Namespace) -> int:
             + ")"
         )
     except ApiError as exc:
-        print(f"traffic   : (unavailable: {exc})")
+        lines.append(f"traffic   : (unavailable: {exc})")
+    return lines
 
+
+def print_account_summary(
+    auth,
+    *,
+    include_device: bool = False,
+    query_remote: bool = True,
+) -> None:
+    """Print login state, Premium/Free type, and remaining traffic."""
+    for line in collect_account_summary(
+        auth,
+        include_device=include_device,
+        query_remote=query_remote,
+    ):
+        print(line)
+
+
+def cmd_account(_args: argparse.Namespace) -> int:
+    """Show current account, type, and remaining traffic."""
+    try:
+        auth = ensure_device_registered()
+    except ApiError as exc:
+        print(f"account failed: {exc}", file=sys.stderr)
+        return 1
+    print_account_summary(auth, include_device=True)
     return 0
 
 
@@ -197,21 +244,26 @@ def cmd_connect(args: argparse.Namespace) -> int:
 
     assert node is not None and nodes is not None
     auth = load_auth()
-    if auth and auth.is_user_logged_in():
-        print(f"account: {auth.username}")
-    else:
-        print("account: not logged in (guest)")
-    print(
-        f"VibeVPN connecting to {node.host}:{node.port} "
-        f"(domain={node.ssrot_domain}, path={node.ssrot_path})"
+    summary = collect_account_summary(
+        auth,
+        query_remote=bool(auth and auth.is_complete()),
     )
+    summary.append(f"node      : {node.host}:{node.port}")
+    summary.append(f"domain    : {node.ssrot_domain}")
+    summary.append(f"path      : {node.ssrot_path}")
+    summary.append(f"listen    : {listen}")
     if reconnect:
         mode = "on"
         if failover:
             mode += ", failover"
-        print(f"auto-reconnect: {mode}")
+        summary.append(f"reconnect : {mode}")
     else:
-        print("auto-reconnect: off")
+        summary.append("reconnect : off")
+
+    print_banner()
+    for line in summary:
+        print(line)
+    print()
     if disable_tls or node.disable_tls:
         print("WARNING: OT TLS disabled — debug only", file=sys.stderr)
     connect_blocking(

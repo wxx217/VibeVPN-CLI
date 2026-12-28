@@ -2,6 +2,14 @@
 
 All notable changes to the **VibeVPN** Python CLI are documented here.
 
+## [0.2.3] — 2026-12-28
+
+### Changed
+- `vibevpn connect` now queries and prints account type and remaining traffic
+- Connect proxy hints now match README: `--socks5-hostname` and `ALL_PROXY=socks5h://...`
+- `connect` prints a VibeVPN CLI banner, then one combined account/node block
+- Default logs hide per-request HTTP lines so startup output stays together
+
 ## [0.2.2] — 2026-11-24
 
 ### Changed

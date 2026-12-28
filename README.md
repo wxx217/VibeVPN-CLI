@@ -15,7 +15,7 @@ Install the existing wheel. Use the real filename, or let the shell expand the w
 **Windows (PowerShell)** does not expand `*`, so install the file directly:
 
 ```powershell
-python -m pip install dist\vibevpn-0.2.2-py3-none-any.whl
+python -m pip install dist\vibevpn-0.2.3-py3-none-any.whl
 # or:
 python -m pip install (Get-ChildItem dist\vibevpn-*.whl).FullName
 ```
@@ -92,6 +92,15 @@ After PATH includes the scripts directory, run:
 
 ```bash
 vibevpn connect
+```
+
+`connect` prints the VibeVPN CLI banner, then the current account, Free/Premium type, remaining traffic, and selected node, then starts the local SOCKS5 proxy.
+
+By default, request details such as `HTTP Request: POST ...` are hidden. To see them, add `-v` / `--verbose` **before** the subcommand:
+
+```bash
+vibevpn -v connect
+python -m vibevpn -v connect
 ```
 
 ### Test the proxy
@@ -192,6 +201,7 @@ vibevpn nodes                            # list LinFree nodes
 - Auto-reconnect on by default
 - Data: `~/.config/vibevpn/` (`auth.json`, `device.json`, …)
 - API: uses plaintext `*_LN` endpoints (e.g. `LoginUser_LN`)
+- Logs: default output stays compact; `vibevpn -v <command>` prints request details
 
 ## License
 

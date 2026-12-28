@@ -1,4 +1,4 @@
-__version__ = "0.2.2"
+__version__ = "0.2.3"
 
 # Sent to VibeVPN APIs as appVersion
 APP_VERSION = __version__

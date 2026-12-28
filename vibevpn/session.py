@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import os
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
@@ -24,6 +25,22 @@ class ReconnectPolicy:
     initial_delay: float = 1.0
     max_delay: float = 60.0
     failover: bool = False
+
+
+def proxy_help_lines(listen_host: str, listen_port: int, *, windows: bool | None = None) -> list[str]:
+    """User-facing SOCKS5 setup commands, matching README examples."""
+    if windows is None:
+        windows = os.name == "nt"
+    proxy = f"{listen_host}:{listen_port}"
+    if windows:
+        return [
+            f"Test proxy: curl.exe -I --socks5-hostname {proxy} https://www.google.com",
+            f'Set proxy:  $env:ALL_PROXY="socks5h://{proxy}"',
+        ]
+    return [
+        f"Test proxy: curl -I --socks5-hostname {proxy} https://www.google.com",
+        f"Set proxy:  export ALL_PROXY=socks5h://{proxy}",
+    ]
 
 
 def node_to_endpoint(node: EdgeNode, *, force_disable_tls: bool = False) -> OtEndpoint:
@@ -53,7 +70,8 @@ async def run_socks_session(
         endpoint.server_domain,
         endpoint.tunnel_path,
     )
-    log.info("Set ALL_PROXY=socks5://%s:%s", listen_host, listen_port)
+    for line in proxy_help_lines(listen_host, listen_port):
+        print(line)
     try:
         await server.serve_forever()
     except asyncio.CancelledError:
